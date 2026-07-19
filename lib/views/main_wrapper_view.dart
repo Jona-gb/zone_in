@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../controllers/movie_controller.dart';
 import 'home_view.dart';
 import 'search_view.dart';
+import 'watchlist_view.dart';
 
 class MainWrapperView extends GetView<MovieController> {
   const MainWrapperView({super.key});
@@ -12,7 +13,7 @@ class MainWrapperView extends GetView<MovieController> {
     final List<Widget> screens = [
       const HomeView(),
       const SearchView(),
-      const Center(child: Text("Favorites (Coming Soon)")),
+      const WatchlistView(),
       const Center(child: Text("Profile (Coming Soon)")),
     ];
 

@@ -1,16 +1,15 @@
-# Task List - "OnStream" Style Full Movie Streaming
+# Task List - Cast Profiles & Genre Filters
 
-- [x] **Dependencies**
-    - [x] Add `webview_flutter` to `pubspec.yaml`
-- [x] **Logic Layer**
-    - [x] Update `StreamType` enum in `MovieController`
-    - [x] Update `MovieController.getBestStream` to prioritize Embed API
-    - [x] Add YouTube fallback logic to `MovieController.getBestStream`
-- [x] **UI Layer**
-    - [x] Update `UniversalPlayerView` to support `WebViewWidget`
-    - [x] Implement robust loading overlay in `UniversalPlayerView`
-    - [x] Refine ad-mitigation and media settings in WebView
-    - [x] Migrate `YoutubePlayerScaffold` to modern pattern
+- [ ] **Data Layer**
+    - [ ] Create `Cast` model in `tv_models.dart` (or new file)
+    - [ ] Add `fetchMovieCredits` and `fetchGenres` to `TMDBService`
+- [ ] **Logic Layer**
+    - [ ] Add `castList` and `genres` reactive variables to `MovieController`
+    - [ ] Implement `fetchMovieExtraDetails` in `MovieController`
+    - [ ] Implement `filterByGenre` logic
+- [ ] **UI Layer**
+    - [ ] Add horizontal Cast list to `MovieDetailsView`
+    - [ ] Add scrollable Genre filter bar to `HomeView`
 - [ ] **Verification**
-    - [ ] Verify full movie playback for modern movies
-    - [ ] Verify fallback to Archive.org and YouTube
+    - [ ] Verify cast photos appear correctly
+    - [ ] Verify genre filtering updates the lists on Home screen

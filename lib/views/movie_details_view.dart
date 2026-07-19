@@ -5,14 +5,29 @@ import '../controllers/movie_controller.dart';
 import '../models/movie.dart';
 import 'universal_player_view.dart';
 
-class MovieDetailsView extends StatelessWidget {
+class MovieDetailsView extends StatefulWidget {
   final Movie movie;
   const MovieDetailsView({super.key, required this.movie});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<MovieController>();
+  State<MovieDetailsView> createState() => _MovieDetailsViewState();
+}
 
+class _MovieDetailsViewState extends State<MovieDetailsView> {
+  final controller = Get.find<MovieController>();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.movie.isTv) {
+      controller.fetchTVDetails(widget.movie.id);
+    } else {
+      controller.fetchMovieDetails(widget.movie.id);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       body: SingleChildScrollView(
         child: Column(
@@ -20,10 +35,12 @@ class MovieDetailsView extends StatelessWidget {
           children: [
             _buildHeader(context),
             _buildInfo(),
-            _buildPlayButton(controller),
+            if (widget.movie.isTv) _buildTVSelector(),
+            _buildCast(),
+            _buildPlayButton(),
             _buildDescription(),
             _buildActions(),
-            _buildRelated(controller),
+            _buildRelated(),
           ],
         ),
       ),
@@ -34,7 +51,7 @@ class MovieDetailsView extends StatelessWidget {
     return Stack(
       children: [
         CachedNetworkImage(
-          imageUrl: movie.fullBackdropPath,
+          imageUrl: widget.movie.fullBackdropPath,
           width: double.infinity,
           height: 350,
           fit: BoxFit.cover,
@@ -69,7 +86,7 @@ class MovieDetailsView extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  movie.title,
+                  widget.movie.title,
                   style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                 ),
               ),
@@ -86,11 +103,11 @@ class MovieDetailsView extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              Text(movie.releaseDate.split('-')[0], style: TextStyle(color: Colors.grey[400])),
+              Text(widget.movie.releaseDate.split('-')[0], style: TextStyle(color: Colors.grey[400])),
               const SizedBox(width: 15),
               const Icon(Icons.star, color: Colors.amber, size: 16),
               const SizedBox(width: 5),
-              Text("${movie.voteAverage} Ratings", style: TextStyle(color: Colors.grey[400])),
+              Text("${widget.movie.voteAverage} Ratings", style: TextStyle(color: Colors.grey[400])),
             ],
           ),
         ],
@@ -98,25 +115,153 @@ class MovieDetailsView extends StatelessWidget {
     );
   }
 
-  Widget _buildPlayButton(MovieController controller) {
+  Widget _buildCast() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          child: Text("Cast", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        ),
+        SizedBox(
+          height: 100,
+          child: Obx(() {
+            return ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              itemCount: controller.castList.length,
+              itemBuilder: (context, index) {
+                final actor = controller.castList[index];
+                return Container(
+                  width: 80,
+                  margin: const EdgeInsets.only(right: 15),
+                  child: Column(
+                    children: [
+                      CircleAvatar(
+                        radius: 30,
+                        backgroundColor: const Color(0xFF1A191F),
+                        backgroundImage: actor.profilePath.isNotEmpty
+                            ? CachedNetworkImageProvider(actor.fullProfilePath)
+                            : null,
+                        child: actor.profilePath.isEmpty ? const Icon(Icons.person, color: Colors.grey) : null,
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        actor.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 10, color: Colors.white70),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            );
+          }),
+        ),
+        const SizedBox(height: 10),
+      ],
+    );
+  }
+
+  Widget _buildTVSelector() {
+    return Obx(() {
+      if (controller.isTVDetailsLoading.value) {
+        return const Center(child: CircularProgressIndicator(color: Colors.redAccent));
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Season Dropdown
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                const Text("Season: ", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                const SizedBox(width: 10),
+                DropdownButton<int>(
+                  value: controller.selectedSeasonNumber.value,
+                  dropdownColor: const Color(0xFF1A191F),
+                  items: controller.seasons.map((s) {
+                    return DropdownMenuItem(
+                      value: s.seasonNumber,
+                      child: Text("Season ${s.seasonNumber}", style: const TextStyle(color: Colors.white)),
+                    );
+                  }).toList(),
+                  onChanged: (val) {
+                    if (val != null) {
+                      controller.fetchSeasonEpisodes(widget.movie.id, val);
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+          // Episode List
+          SizedBox(
+            height: 120,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              itemCount: controller.episodes.length,
+              itemBuilder: (context, index) {
+                final ep = controller.episodes[index];
+                return GestureDetector(
+                  onTap: () => _playEpisode(ep.episodeNumber),
+                  child: Container(
+                    width: 150,
+                    margin: const EdgeInsets.only(right: 10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1A191F),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text("Episode ${ep.episodeNumber}", style: const TextStyle(fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 5),
+                        Text(ep.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
+      );
+    });
+  }
+
+  void _playEpisode(int episodeNumber) async {
+    Get.dialog(const Center(child: CircularProgressIndicator(color: Colors.redAccent)), barrierDismissible: false);
+    final streamInfo = await controller.getBestStream(
+      widget.movie,
+      season: controller.selectedSeasonNumber.value,
+      episode: episodeNumber,
+    );
+    Get.back();
+    if (streamInfo != null) {
+      Get.to(() => UniversalPlayerView(stream: streamInfo, title: "${widget.movie.title} S${controller.selectedSeasonNumber.value}E$episodeNumber"));
+    }
+  }
+
+  Widget _buildPlayButton() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: ElevatedButton(
         onPressed: () async {
-          // Show loading dialog
-          Get.dialog(const Center(child: CircularProgressIndicator(color: Colors.redAccent)), barrierDismissible: false);
-          
-          final streamInfo = await controller.getBestStream(movie);
-          
-          Get.back(); // Close loading dialog
-
-          if (streamInfo != null) {
-            Get.to(() => UniversalPlayerView(
-              stream: streamInfo,
-              title: movie.title,
-            ));
+          if (widget.movie.isTv) {
+            _playEpisode(1); // Play first episode of selected season by default
           } else {
-            Get.snackbar("Sorry", "No stream or trailer available for this movie.");
+            Get.dialog(const Center(child: CircularProgressIndicator(color: Colors.redAccent)), barrierDismissible: false);
+            final streamInfo = await controller.getBestStream(widget.movie);
+            Get.back();
+            if (streamInfo != null) {
+              Get.to(() => UniversalPlayerView(stream: streamInfo, title: widget.movie.title));
+            }
           }
         },
         style: ElevatedButton.styleFrom(
@@ -125,7 +270,7 @@ class MovieDetailsView extends StatelessWidget {
           minimumSize: const Size(double.infinity, 50),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
-        child: const Text("Play Free Now", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        child: Text(widget.movie.isTv ? "Watch Season ${controller.selectedSeasonNumber}" : "Play Free Now", style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
       ),
     );
   }
@@ -137,7 +282,7 @@ class MovieDetailsView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            movie.overview,
+            widget.movie.overview,
             maxLines: 4,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: Colors.grey[400], height: 1.5),
@@ -155,25 +300,40 @@ class MovieDetailsView extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _actionItem(Icons.thumb_up_outlined, "Like"),
-          _actionItem(Icons.chat_bubble_outline, "Review"),
-          _actionItem(Icons.bookmark_border, "Save"),
+          _actionItem(Icons.thumb_up_outlined, "Like", () {
+            Get.snackbar("Liked", "Thank you for the feedback!");
+          }),
+          _actionItem(Icons.chat_bubble_outline, "Review", () {
+             Get.snackbar("Coming Soon", "Reviews feature is on the roadmap!");
+          }),
+          Obx(() {
+            bool isSaved = controller.isFavorite(widget.movie.id);
+            return _actionItem(
+              isSaved ? Icons.bookmark : Icons.bookmark_border,
+              isSaved ? "Saved" : "Save",
+              () => controller.toggleWatchlist(widget.movie),
+              color: isSaved ? Colors.redAccent : Colors.grey,
+            );
+          }),
         ],
       ),
     );
   }
 
-  Widget _actionItem(IconData icon, String label) {
-    return Column(
-      children: [
-        Icon(icon, color: Colors.grey),
-        const SizedBox(height: 5),
-        Text(label, style: const TextStyle(color: Colors.grey, fontSize: 12)),
-      ],
+  Widget _actionItem(IconData icon, String label, VoidCallback onTap, {Color color = Colors.grey}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        children: [
+          Icon(icon, color: color),
+          const SizedBox(height: 5),
+          Text(label, style: TextStyle(color: color, fontSize: 12)),
+        ],
+      ),
     );
   }
 
-  Widget _buildRelated(MovieController controller) {
+  Widget _buildRelated() {
     return Column(
       children: [
         const Padding(

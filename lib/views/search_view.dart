@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import '../controllers/movie_controller.dart';
+import '../models/movie.dart';
 import 'movie_details_view.dart';
 
 class SearchView extends GetView<MovieController> {
@@ -16,13 +18,17 @@ class SearchView extends GetView<MovieController> {
             _buildSearchField(),
             Expanded(
               child: Obx(() {
-                if (controller.isSearchLoading.value) {
-                  return const Center(child: CircularProgressIndicator(color: Colors.redAccent));
-                }
-                if (controller.searchResults.isEmpty) {
+                if (controller.searchResults.isEmpty && !controller.isSearchLoading.value) {
                   return _buildEmptyState();
                 }
-                return _buildResultsGrid();
+                return Skeletonizer(
+                  enabled: controller.isSearchLoading.value,
+                  child: _buildResultsGrid(
+                    controller.searchResults.isEmpty && controller.isSearchLoading.value
+                        ? List.generate(12, (index) => Movie.mock())
+                        : controller.searchResults,
+                  ),
+                );
               }),
             ),
           ],
@@ -69,7 +75,7 @@ class SearchView extends GetView<MovieController> {
     );
   }
 
-  Widget _buildResultsGrid() {
+  Widget _buildResultsGrid(List<Movie> movies) {
     return GridView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -78,9 +84,9 @@ class SearchView extends GetView<MovieController> {
         crossAxisSpacing: 10,
         mainAxisSpacing: 10,
       ),
-      itemCount: controller.searchResults.length,
+      itemCount: movies.length,
       itemBuilder: (context, index) {
-        final movie = controller.searchResults[index];
+        final movie = movies[index];
         return GestureDetector(
           onTap: () => Get.to(() => MovieDetailsView(movie: movie)),
           child: ClipRRect(
