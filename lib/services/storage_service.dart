@@ -6,6 +6,16 @@ class StorageService {
   
   static const String _watchlistKey = 'watchlist';
   static const String _historyKey = 'history';
+  static const String _userNameKey = 'user_name';
+  static const String _avatarIndexKey = 'avatar_index';
+
+  // --- User Profile ---
+
+  String getUserName() => _box.read(_userNameKey) ?? 'Movie Lover';
+  void saveUserName(String name) => _box.write(_userNameKey, name);
+
+  int getAvatarIndex() => _box.read(_avatarIndexKey) ?? 0;
+  void saveAvatarIndex(int index) => _box.write(_avatarIndexKey, index);
 
   // --- Watchlist ---
 
@@ -29,5 +39,11 @@ class StorageService {
 
   void saveHistory(List<Movie> movies) {
     _box.write(_historyKey, movies.map((m) => m.toJson()).toList());
+  }
+
+  // --- Utility ---
+
+  void clearAll() {
+    _box.erase();
   }
 }

@@ -43,6 +43,10 @@ class MovieController extends GetxController {
   var isSearchLoading = false.obs;
   var currentNavIndex = 0.obs;
 
+  // Search Specific State
+  var searchType = "All".obs;
+  var searchQuery = "".obs;
+
   // TV Specific State
   var seasons = <Season>[].obs;
   var episodes = <Episode>[].obs;
@@ -54,6 +58,8 @@ class MovieController extends GetxController {
   var watchlist = <Movie>[].obs;
   var history = <Movie>[].obs;
   var selectedCategory = "All".obs;
+  var userName = "Movie Lover".obs;
+  var avatarIndex = 0.obs;
 
   // Extra Details State
   var castList = <Cast>[].obs;
@@ -66,8 +72,26 @@ class MovieController extends GetxController {
     super.onInit();
     watchlist.assignAll(_storage.getWatchlist());
     history.assignAll(_storage.getHistory());
+    userName.value = _storage.getUserName();
+    avatarIndex.value = _storage.getAvatarIndex();
     fetchAllMovies();
     fetchInitialGenres();
+  }
+
+  void updateProfile(String name, int index) {
+    userName.value = name;
+    avatarIndex.value = index;
+    _storage.saveUserName(name);
+    _storage.saveAvatarIndex(index);
+  }
+
+  void resetApp() {
+    _storage.clearAll();
+    watchlist.clear();
+    history.clear();
+    userName.value = "Movie Lover";
+    avatarIndex.value = 0;
+    Get.snackbar("Reset", "App data has been cleared.");
   }
 
   Future<void> fetchInitialGenres() async {
@@ -96,6 +120,18 @@ class MovieController extends GetxController {
 
   void changeNavIndex(int index) {
     currentNavIndex.value = index;
+  }
+
+  void setSearchType(String type) {
+    searchType.value = type;
+    if (searchQuery.value.isNotEmpty) {
+      searchMovies(searchQuery.value);
+    }
+  }
+
+  void clearSearch() {
+    searchQuery.value = "";
+    searchResults.clear();
   }
 
   void setCategory(String category) {
@@ -214,13 +250,23 @@ class MovieController extends GetxController {
   }
 
   Future<void> searchMovies(String query) async {
+    searchQuery.value = query;
     if (query.isEmpty) {
       searchResults.clear();
       return;
     }
     try {
       isSearchLoading(true);
-      final results = await _service.searchMovies(query);
+      // Multi-search for TMDB supports movie, tv, person
+      List<Movie> results = await _service.searchMovies(query);
+      
+      // Filter locally based on searchType if needed
+      if (searchType.value == "Movies") {
+        results = results.where((m) => !m.isTv).toList();
+      } else if (searchType.value == "TV Show") {
+        results = results.where((m) => m.isTv).toList();
+      }
+      
       searchResults.assignAll(results);
     } catch (e) {
       print("Search error: $e");

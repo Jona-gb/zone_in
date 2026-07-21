@@ -137,7 +137,7 @@ class HomeView extends GetView<MovieController> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text("Hello", style: TextStyle(color: Colors.grey[400], fontSize: 16)),
-              const Text("Movie Lover", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              Obx(() => Text(controller.userName.value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold))),
             ],
           ),
           Container(

@@ -4,6 +4,7 @@ import '../controllers/movie_controller.dart';
 import 'home_view.dart';
 import 'search_view.dart';
 import 'watchlist_view.dart';
+import 'profile_view.dart';
 
 class MainWrapperView extends GetView<MovieController> {
   const MainWrapperView({super.key});
@@ -14,7 +15,7 @@ class MainWrapperView extends GetView<MovieController> {
       const HomeView(),
       const SearchView(),
       const WatchlistView(),
-      const Center(child: Text("Profile (Coming Soon)")),
+      const ProfileView(),
     ];
 
     return Scaffold(

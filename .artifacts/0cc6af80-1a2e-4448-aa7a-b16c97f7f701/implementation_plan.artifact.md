@@ -1,39 +1,45 @@
-# Implementation Plan - Discovery & Detail Enhancement
+# Implementation Plan - Profile Section Implementation
 
-Based on feasibility and impact, I propose implementing **Recommendations**, **Cast Details**, and **Genre Filtering**. These features leverage TMDB's rich data to keep users engaged and help them find new content faster.
+Implement a functional and visually appealing Profile section for the "Zone In" app. Since the app has no authentication, the profile will focus on local settings, data management, and branding.
 
 ## Proposed Changes
 
-### 1. Data Layer Expansion
-#### [MODIFY] [tmdb_service.dart](file:///C:/Users/JOE/StudioProjects/zone_in/lib/services/tmdb_service.dart)
-- Add `fetchMovieRecommendations(int id)`: To find similar content.
-- Add `fetchMovieCredits(int id)`: To get actor names and profile images.
-- Add `fetchGenres()`: To get the list of available genres for filtering.
+### 1. Data Layer Enhancements
+#### [MODIFY] [storage_service.dart](file:///C:/Users/JOE/StudioProjects/zone_in/lib/services/storage_service.dart)
+- Add methods to save/load user preferences (e.g., `userName`, `selectedAvatar`).
+- Add a method to `clearAllData()` (Danger Zone).
 
-### 2. Logic Layer Update
+### 2. Logic Layer Updates
 #### [MODIFY] [movie_controller.dart](file:///C:/Users/JOE/StudioProjects/zone_in/lib/controllers/movie_controller.dart)
-- Add reactive lists for `recommendations`, `cast`, and `allGenres`.
-- Implement `fetchDetails(Movie movie)`: A combined call to fetch cast and recommendations when opening a movie.
-- Add `filterByGenre(int genreId)`: To update the Home screen lists based on genre.
+- Add reactive variables for user profile: `userName`, `avatarIndex`.
+- Implement `updateProfile()` and `resetApp()` logic.
 
 ### 3. UI Implementation
-#### [MODIFY] [movie_details_view.dart](file:///C:/Users/JOE/StudioProjects/zone_in/lib/views/movie_details_view.dart)
-- **Cast Section**: A horizontal list of actor headshots and names below the movie synopsis.
-- **"More Like This" Section**: A horizontal list of recommended movies at the bottom of the page.
+#### [NEW] [profile_view.dart](file:///C:/Users/JOE/StudioProjects/zone_in/lib/views/profile_view.dart)
+A multi-section profile screen matching the app's dark/red aesthetic.
 
-#### [MODIFY] [home_view.dart](file:///C:/Users/JOE/StudioProjects/zone_in/lib/views/home_view.dart)
-- **Genre Filter Bar**: Add a scrollable row of genre chips (e.g., Action, Comedy, Horror) below the main categories.
+**Sections:**
+1. **User Header**:
+   - Displays a custom avatar and the user's name.
+   - An "Edit" button to change name/avatar locally.
+2. **Personal Collection**:
+   - Quick links to "My Watchlist" and "History".
+3. **App Settings**:
+   - **Data Saver Mode**: Toggle for lower resolution streams (concept).
+   - **Clear Cache/Data**: Wipe history and watchlist.
+4. **About & Branding**:
+   - **TMDB Attribution**: Mandatory "Powered by TMDB" logo/text.
+   - **App Version**: Display the current build version.
+
+#### [MODIFY] [main_wrapper_view.dart](file:///C:/Users/JOE/StudioProjects/zone_in/lib/views/main_wrapper_view.dart)
+- Replace the "Profile (Coming Soon)" placeholder with the real `ProfileView`.
 
 ---
-
-## Why these are the most feasible?
-- **No Extra Dependencies**: These use the same `http` and `get` setup we already have.
-- **Immediate Value**: Every movie page will suddenly feel much deeper and more "Netflix-like."
-- **Reliable API**: TMDB is very stable for these specific endpoints.
 
 ## Verification Plan
 
 ### Manual Verification
-- Open a movie (e.g., *Inception*) and verify that the cast list shows real names and photos.
-- Verify that clicking a recommended movie takes you to that movie's detail page.
-- Tap a genre chip (e.g., *Horror*) on the home screen and verify the lists update to show only horror content.
+- **Profile Customization**: Change the user name and verify it persists after app restart.
+- **Navigation**: Verify clicking "Watchlist" or "History" from the profile screen takes you to the correct place.
+- **Data Management**: Use the "Clear Data" button and verify that the Watchlist and History are wiped.
+- **Branding**: Ensure the TMDB attribution is clearly visible as per their Terms of Service.
