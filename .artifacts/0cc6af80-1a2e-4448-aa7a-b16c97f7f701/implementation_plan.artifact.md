@@ -1,45 +1,60 @@
-# Implementation Plan - Profile Section Implementation
+# Implementation Plan - Firebase Authentication & Admin Dashboard
 
-Implement a functional and visually appealing Profile section for the "Zone In" app. Since the app has no authentication, the profile will focus on local settings, data management, and branding.
+Transition the "Zone In" app from a local-only guest experience to a cloud-synced platform with a dedicated web dashboard for admin management.
 
-## Proposed Changes
+## User Review Required
 
-### 1. Data Layer Enhancements
-#### [MODIFY] [storage_service.dart](file:///C:/Users/JOE/StudioProjects/zone_in/lib/services/storage_service.dart)
-- Add methods to save/load user preferences (e.g., `userName`, `selectedAvatar`).
-- Add a method to `clearAllData()` (Danger Zone).
+> [!IMPORTANT]
+> **Backend Choice (Firebase)**: I recommend using **Firebase** as your backend. It is the industry standard for Flutter apps in 2025, offering seamless Authentication, Firestore (database), and Hosting for your web dashboard.
 
-### 2. Logic Layer Updates
+> [!NOTE]
+> **Admin Dashboard**: For the admin dashboard, we have two options:
+> 1. **Firebase Console**: Use the built-in Firebase dashboard to manage users and data (Zero coding required).
+> 2. **Custom Flutter Web Dashboard**: Build a separate, branded web app for managing featured movies, user reports, or analytics (Custom effort required).
+
+## Proposed Changes - Phase 1: Authentication & Sync
+
+### 1. Infrastructure Setup
+- **Firebase Initialization**: Set up Firebase project and integrate it with your Flutter app (Android/iOS/Web).
+- **Dependencies**: Add `firebase_auth`, `cloud_firestore`, and `firebase_core`.
+
+### 2. User Authentication
+#### [NEW] [auth_controller.dart](file:///C:/Users/JOE/StudioProjects/zone_in/lib/controllers/auth_controller.dart)
+- Manage user sign-in/sign-up state using `FirebaseAuth`.
+- Handle Google Sign-In and Email/Password flows.
+- Sync the user profile (name, avatar) to Firestore.
+
+#### [NEW] [login_view.dart](file:///C:/Users/JOE/StudioProjects/zone_in/lib/views/login_view.dart)
+- A modern, dark-themed login/registration screen matching the app's aesthetic.
+
+### 3. Data Migration (Sync)
 #### [MODIFY] [movie_controller.dart](file:///C:/Users/JOE/StudioProjects/zone_in/lib/controllers/movie_controller.dart)
-- Add reactive variables for user profile: `userName`, `avatarIndex`.
-- Implement `updateProfile()` and `resetApp()` logic.
+- Update `watchlist` and `history` logic to read/write from **Firestore** when a user is logged in, falling back to `GetStorage` only for guests.
+- Implement "Merge Local Data" logic: when a guest logs in for the first time, move their local watchlist to the cloud.
 
-### 3. UI Implementation
-#### [NEW] [profile_view.dart](file:///C:/Users/JOE/StudioProjects/zone_in/lib/views/profile_view.dart)
-A multi-section profile screen matching the app's dark/red aesthetic.
+---
 
-**Sections:**
-1. **User Header**:
-   - Displays a custom avatar and the user's name.
-   - An "Edit" button to change name/avatar locally.
-2. **Personal Collection**:
-   - Quick links to "My Watchlist" and "History".
-3. **App Settings**:
-   - **Data Saver Mode**: Toggle for lower resolution streams (concept).
-   - **Clear Cache/Data**: Wipe history and watchlist.
-4. **About & Branding**:
-   - **TMDB Attribution**: Mandatory "Powered by TMDB" logo/text.
-   - **App Version**: Display the current build version.
+## Proposed Changes - Phase 2: Web Admin Dashboard
 
-#### [MODIFY] [main_wrapper_view.dart](file:///C:/Users/JOE/StudioProjects/zone_in/lib/views/main_wrapper_view.dart)
-- Replace the "Profile (Coming Soon)" placeholder with the real `ProfileView`.
+### 1. New Target: Web
+- Configure the project to support the `Web` platform if not already enabled.
+
+### 2. Dashboard UI (Flutter Web)
+#### [NEW] [admin_dashboard_view.dart](file:///C:/Users/JOE/StudioProjects/zone_in/lib/views/admin/admin_dashboard_view.dart)
+- A high-density dashboard for web browsers.
+- Features:
+    - **User Management**: View and manage app users.
+    - **Content Control**: Manage "Featured" banner movies.
+    - **Analytics**: Basic charts for popular movies/genres (using `fl_chart`).
 
 ---
 
 ## Verification Plan
 
 ### Manual Verification
-- **Profile Customization**: Change the user name and verify it persists after app restart.
-- **Navigation**: Verify clicking "Watchlist" or "History" from the profile screen takes you to the correct place.
-- **Data Management**: Use the "Clear Data" button and verify that the Watchlist and History are wiped.
-- **Branding**: Ensure the TMDB attribution is clearly visible as per their Terms of Service.
+- **Auth Flow**: Sign up with a new email, verify the user appears in the Firebase Console.
+- **Sync Test**: Add a movie to your watchlist on one device, log in on another, and verify it appears.
+- **Admin Test**: Log in to the Web Dashboard with an "Admin" flagged account and update a featured movie.
+
+> [!CAUTION]
+> **Firebase Setup**: You will need to create a project at [console.firebase.google.com](https://console.firebase.google.com) and provide the `google-services.json` (Android) and `GoogleService-Info.plist` (iOS) files.

@@ -9,48 +9,26 @@ class ProfileView extends GetView<MovieController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFF0F0E13),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: const Text("Profile", style: TextStyle(fontWeight: FontWeight.bold)),
+        centerTitle: true,
+        title: const Text("Profile", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
       ),
       body: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
         child: Column(
           children: [
+            const SizedBox(height: 10),
             _buildUserHeader(),
             const SizedBox(height: 30),
-            _buildSectionTitle("Personal Collection"),
-            _buildMenuItem(
-              icon: Icons.bookmark_outline,
-              title: "My Watchlist",
-              onTap: () => Get.to(() => const WatchlistView()),
-            ),
-            _buildMenuItem(
-              icon: Icons.history,
-              title: "Watch History",
-              onTap: () => controller.changeNavIndex(0), // Placeholder logic for now
-            ),
+            _buildCollectionSection(),
             const SizedBox(height: 20),
-            _buildSectionTitle("App Settings"),
-            _buildMenuItem(
-              icon: Icons.data_usage,
-              title: "Data Saver Mode",
-              trailing: Switch(
-                value: false, // Concept only
-                onChanged: (val) {
-                  Get.snackbar("Info", "Data Saver Mode will be available in the next update!");
-                },
-                activeColor: Colors.redAccent,
-              ),
-            ),
-            _buildMenuItem(
-              icon: Icons.delete_outline,
-              title: "Clear All Data",
-              onTap: _showResetDialog,
-              color: Colors.redAccent,
-            ),
-            const SizedBox(height: 30),
+            _buildSettingsSection(),
+            const SizedBox(height: 40),
             _buildBranding(),
+            const SizedBox(height: 20),
           ],
         ),
       ),
@@ -61,10 +39,17 @@ class ProfileView extends GetView<MovieController> {
     return Center(
       child: Column(
         children: [
-          const CircleAvatar(
-            radius: 50,
-            backgroundColor: Color(0xFF1A191F),
-            child: Icon(Icons.person, size: 50, color: Colors.redAccent),
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: const BoxDecoration(
+              color: Colors.redAccent,
+              shape: BoxShape.circle,
+            ),
+            child: const CircleAvatar(
+              radius: 50,
+              backgroundColor: Color(0xFF1A191F),
+              child: Icon(Icons.person, size: 50, color: Colors.white70),
+            ),
           ),
           const SizedBox(height: 15),
           Obx(() => Text(
@@ -74,9 +59,16 @@ class ProfileView extends GetView<MovieController> {
           const SizedBox(height: 5),
           GestureDetector(
             onTap: _showEditProfileDialog,
-            child: const Text(
-              "Edit Profile",
-              style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w500),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.redAccent.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Text(
+                "Edit Profile",
+                style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600, fontSize: 13),
+              ),
             ),
           ),
         ],
@@ -84,15 +76,61 @@ class ProfileView extends GetView<MovieController> {
     );
   }
 
+  Widget _buildCollectionSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSectionTitle("Personal Collection"),
+        _buildMenuItem(
+          icon: Icons.bookmark_outline,
+          title: "My Watchlist",
+          subtitle: "Movies you saved for later",
+          onTap: () => Get.to(() => const WatchlistView()),
+        ),
+        _buildMenuItem(
+          icon: Icons.history,
+          title: "Watch History",
+          subtitle: "Continue where you left off",
+          onTap: () => controller.changeNavIndex(0),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSettingsSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSectionTitle("App Settings"),
+        _buildMenuItem(
+          icon: Icons.data_usage,
+          title: "Data Saver Mode",
+          subtitle: "Stream at lower resolution",
+          trailing: Switch(
+            value: false,
+            onChanged: (val) {
+              Get.snackbar("Info", "Data Saver Mode will be available in the next update!");
+            },
+            activeColor: Colors.redAccent,
+          ),
+        ),
+        _buildMenuItem(
+          icon: Icons.delete_outline,
+          title: "Clear All Data",
+          subtitle: "Wipe history and watchlist",
+          onTap: _showResetDialog,
+          color: Colors.redAccent,
+        ),
+      ],
+    );
+  }
+
   Widget _buildSectionTitle(String title) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Text(
-          title,
-          style: TextStyle(color: Colors.grey[500], fontSize: 14, fontWeight: FontWeight.bold),
-        ),
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+      child: Text(
+        title.toUpperCase(),
+        style: TextStyle(color: Colors.grey[600], fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2),
       ),
     );
   }
@@ -100,34 +138,51 @@ class ProfileView extends GetView<MovieController> {
   Widget _buildMenuItem({
     required IconData icon,
     required String title,
+    String? subtitle,
     VoidCallback? onTap,
     Widget? trailing,
     Color? color,
   }) {
     return ListTile(
       onTap: onTap,
-      leading: Icon(icon, color: color ?? Colors.white70),
-      title: Text(title, style: TextStyle(color: color ?? Colors.white)),
-      trailing: trailing ?? const Icon(Icons.chevron_right, color: Colors.grey),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+      leading: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: (color ?? Colors.white).withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(icon, color: color ?? Colors.white70, size: 22),
+      ),
+      title: Text(title, style: TextStyle(color: color ?? Colors.white, fontSize: 15, fontWeight: FontWeight.w500)),
+      subtitle: subtitle != null ? Text(subtitle, style: TextStyle(color: Colors.grey[600], fontSize: 12)) : null,
+      trailing: trailing ?? const Icon(Icons.chevron_right, color: Colors.grey, size: 20),
     );
   }
 
   Widget _buildBranding() {
     return Column(
       children: [
-        const Opacity(
-          opacity: 0.5,
-          child: Text(
-            "Powered by TMDB",
-            style: TextStyle(fontSize: 12),
-          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Image.network(
+              "https://www.themoviedb.org/assets/2/v4/logos/v2/blue_square_1-5bdc75aae11ef84f12f610a3a28506ac9bd9a273f391f3c4f85f876cd12eba58.svg",
+              height: 20,
+              errorBuilder: (context, error, stackTrace) => const SizedBox(),
+            ),
+            const SizedBox(width: 10),
+            const Text(
+              "Powered by TMDB",
+              style: TextStyle(fontSize: 11, color: Colors.grey, fontWeight: FontWeight.w500),
+            ),
+          ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 15),
         Text(
-          "Version 1.0.0",
-          style: TextStyle(color: Colors.grey[800], fontSize: 10),
+          "ZONE IN VERSION 1.0.0",
+          style: TextStyle(color: Colors.grey[800], fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1),
         ),
-        const SizedBox(height: 30),
       ],
     );
   }
@@ -137,23 +192,30 @@ class ProfileView extends GetView<MovieController> {
     Get.dialog(
       AlertDialog(
         backgroundColor: const Color(0xFF1A191F),
-        title: const Text("Edit Profile"),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text("Edit Profile Name", style: TextStyle(color: Colors.white, fontSize: 18)),
         content: TextField(
           controller: textController,
+          autofocus: true,
           style: const TextStyle(color: Colors.white),
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: "Enter your name",
-            hintStyle: TextStyle(color: Colors.grey),
+            hintStyle: const TextStyle(color: Colors.grey),
+            filled: true,
+            fillColor: Colors.black.withValues(alpha: 0.3),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text("Cancel")),
+          TextButton(onPressed: () => Get.back(), child: const Text("Cancel", style: TextStyle(color: Colors.grey))),
           TextButton(
             onPressed: () {
-              controller.updateProfile(textController.text, 0);
-              Get.back();
+              if (textController.text.trim().isNotEmpty) {
+                controller.updateProfile(textController.text.trim(), 0);
+                Get.back();
+              }
             },
-            child: const Text("Save", style: TextStyle(color: Colors.redAccent)),
+            child: const Text("Save", style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -164,16 +226,20 @@ class ProfileView extends GetView<MovieController> {
     Get.dialog(
       AlertDialog(
         backgroundColor: const Color(0xFF1A191F),
-        title: const Text("Clear Data?"),
-        content: const Text("This will permanently delete your watchlist and history."),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text("Clear All Data?", style: TextStyle(color: Colors.white)),
+        content: const Text(
+          "This will permanently delete your watchlist, history, and preferences. This action cannot be undone.",
+          style: TextStyle(color: Colors.grey),
+        ),
         actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text("Cancel")),
+          TextButton(onPressed: () => Get.back(), child: const Text("Cancel", style: TextStyle(color: Colors.grey))),
           TextButton(
             onPressed: () {
               controller.resetApp();
               Get.back();
             },
-            child: const Text("Reset", style: TextStyle(color: Colors.redAccent)),
+            child: const Text("Clear All", style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
           ),
         ],
       ),

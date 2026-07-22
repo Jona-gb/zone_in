@@ -1,15 +1,21 @@
-# Task List - Cast Profiles & Genre Filters
+# Task List - Firebase Authentication & Admin Dashboard
 
-- [ ] **Data Layer**
-    - [ ] Create `Cast` model in `tv_models.dart` (or new file)
-    - [ ] Add `fetchMovieCredits` and `fetchGenres` to `TMDBService`
-- [ ] **Logic Layer**
-    - [ ] Add `castList` and `genres` reactive variables to `MovieController`
-    - [ ] Implement `fetchMovieExtraDetails` in `MovieController`
-    - [ ] Implement `filterByGenre` logic
-- [ ] **UI Layer**
-    - [ ] Add horizontal Cast list to `MovieDetailsView`
-    - [ ] Add scrollable Genre filter bar to `HomeView`
+- [ ] **Infrastructure Setup**
+    - [ ] Add Firebase dependencies to `pubspec.yaml` (`firebase_core`, `firebase_auth`, `cloud_firestore`)
+    - [ ] Initialize Firebase in `main.dart`
+- [ ] **Authentication Layer**
+    - [ ] Create `AuthController` (GetX) for user lifecycle management
+    - [ ] Build `LoginView` and `RegisterView` UI
+    - [ ] Implement Email/Password authentication
+    - [ ] (Optional) Implement Google Sign-In
+- [ ] **Cloud Sync Layer**
+    - [ ] Update `MovieController` to sync Watchlist/History to Firestore
+    - [ ] Implement local-to-cloud data merging logic
+- [ ] **Web Admin Dashboard**
+    - [ ] Configure Flutter Web target
+    - [ ] Create `AdminDashboardView` skeleton
+    - [ ] Implement basic user and content management UI
 - [ ] **Verification**
-    - [ ] Verify cast photos appear correctly
-    - [ ] Verify genre filtering updates the lists on Home screen
+    - [ ] Verify sign-up/sign-in flows
+    - [ ] Verify data persistence in Firestore
+    - [ ] Verify web dashboard connectivity

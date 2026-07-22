@@ -184,25 +184,26 @@ class MovieController extends GetxController {
   }
 
   Future<void> fetchAllMovies() async {
-    try {
-      isLoading(true);
-      hasError(false);
-      
-      final results = await Future.wait([
-        _service.fetchTrendingMovies(),
-        _service.fetchPopularMovies(),
-        _service.fetchTopRatedMovies(),
-        _service.fetchTrendingTVSeries(),
-      ]);
+    isLoading(true);
+    hasError(false);
 
-      trendingMovies.assignAll(results[0]);
-      popularMovies.assignAll(results[1]);
-      topRatedMovies.assignAll(results[2]);
-      trendingTVSeries.assignAll(results[3]);
+    // Fetch each category independently so one failure doesn't block everything
+    try {
+      final futures = [
+        _service.fetchTrendingMovies().then((val) => trendingMovies.assignAll(val)).catchError((e) => debugPrint("Trending Movies error: $e")),
+        _service.fetchPopularMovies().then((val) => popularMovies.assignAll(val)).catchError((e) => debugPrint("Popular Movies error: $e")),
+        _service.fetchTopRatedMovies().then((val) => topRatedMovies.assignAll(val)).catchError((e) => debugPrint("Top Rated error: $e")),
+        _service.fetchTrendingTVSeries().then((val) => trendingTVSeries.assignAll(val)).catchError((e) => debugPrint("Trending TV error: $e")),
+      ];
+
+      await Future.wait(futures);
+      
+      if (trendingMovies.isEmpty && popularMovies.isEmpty && topRatedMovies.isEmpty && trendingTVSeries.isEmpty) {
+        hasError(true);
+      }
     } catch (e) {
       hasError(true);
-      Get.snackbar('Error', 'Could not fetch data. Please check your internet connection.');
-      debugPrint("Fetch error: $e");
+      debugPrint("General fetch error: $e");
     } finally {
       isLoading(false);
     }
