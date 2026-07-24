@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/movie_controller.dart';
+import '../controllers/auth_controller.dart';
 import 'home_view.dart';
 import 'search_view.dart';
 import 'watchlist_view.dart';
 import 'profile_view.dart';
+import 'login_view.dart';
 
 class MainWrapperView extends GetView<MovieController> {
   const MainWrapperView({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final AuthController authController = Get.find<AuthController>();
+
     final List<Widget> screens = [
       const HomeView(),
       const SearchView(),
@@ -25,7 +29,13 @@ class MainWrapperView extends GetView<MovieController> {
           )),
       bottomNavigationBar: Obx(() => BottomNavigationBar(
             currentIndex: controller.currentNavIndex.value,
-            onTap: (index) => controller.changeNavIndex(index),
+            onTap: (index) {
+              if (index == 1 && !authController.isLoggedIn) {
+                _showLoginRequiredDialog(context);
+              } else {
+                controller.changeNavIndex(index);
+              }
+            },
             backgroundColor: const Color(0xFF0F0E13),
             type: BottomNavigationBarType.fixed,
             selectedItemColor: Colors.redAccent,
@@ -39,6 +49,37 @@ class MainWrapperView extends GetView<MovieController> {
               BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: "Profile"),
             ],
           )),
+    );
+  }
+
+  void _showLoginRequiredDialog(BuildContext context) {
+    Get.dialog(
+      AlertDialog(
+        backgroundColor: const Color(0xFF1A191F),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text("Search Locked", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        content: const Text(
+          "You must be signed in to use the search feature. Sign in to sync your library and discover more!",
+          style: TextStyle(color: Colors.grey),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: const Text("Later", style: TextStyle(color: Colors.grey)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Get.back();
+              Get.to(() => const LoginView());
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            child: const Text("Sign In", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
     );
   }
 }

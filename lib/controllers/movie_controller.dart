@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/movie.dart';
 import '../models/tv_models.dart';
 import '../models/cast.dart';
 import '../services/tmdb_service.dart';
 import '../services/stream_service.dart';
 import '../services/storage_service.dart';
+import 'auth_controller.dart';
 
 enum StreamType { youtube, archive, embed }
 
@@ -20,6 +22,7 @@ class MovieController extends GetxController {
   final TMDBService _service = TMDBService();
   final StreamService _streamService = StreamService();
   final StorageService _storage = StorageService();
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   final List<String> embedServers = [
     'https://vidsrc.to/embed/movie/',
@@ -70,12 +73,87 @@ class MovieController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    
+    // Load local data first
     watchlist.assignAll(_storage.getWatchlist());
     history.assignAll(_storage.getHistory());
     userName.value = _storage.getUserName();
     avatarIndex.value = _storage.getAvatarIndex();
+    
     fetchAllMovies();
     fetchInitialGenres();
+
+    // Listen to Auth State
+    final authController = Get.find<AuthController>();
+    ever(authController.user, (user) {
+      if (user != null) {
+        // Only trigger automatic sync if we're not manually handling a signup
+        if (!authController.isLoading.value) {
+          _syncFromFirestore(user.uid);
+        }
+      } else {
+        // User logged out, reload local data and reset name
+        userName.value = _storage.getUserName();
+        watchlist.assignAll(_storage.getWatchlist());
+        history.assignAll(_storage.getHistory());
+      }
+    });
+  }
+
+  Future<void> _syncFromFirestore(String uid) async {
+    try {
+      final doc = await _firestore.collection('users').doc(uid).get();
+      if (doc.exists) {
+        final data = doc.data();
+        if (data != null) {
+          if (data['name'] != null) {
+            userName.value = data['name'];
+            _storage.saveUserName(data['name']);
+          }
+          if (data['watchlist'] != null) {
+            final List<dynamic> list = data['watchlist'];
+            watchlist.assignAll(list.map((m) => Movie.fromJson(m)).toList());
+          }
+          if (data['history'] != null) {
+            final List<dynamic> list = data['history'];
+            history.assignAll(list.map((m) => Movie.fromJson(m)).toList());
+          }
+        }
+      } else {
+        // New user or no cloud data, push current local data to Firestore
+        _syncToFirestore(uid);
+      }
+    } catch (e) {
+      debugPrint("Firestore sync error: $e");
+    }
+  }
+
+  Future<void> _syncToFirestore(String? uid, {String? explicitName}) async {
+    final authUid = uid ?? Get.find<AuthController>().user.value?.uid;
+    if (authUid == null) return;
+
+    try {
+      final dataToSave = {
+        'watchlist': watchlist.map((m) => m.toJson()).toList(),
+        'history': history.map((m) => m.toJson()).toList(),
+        'lastUpdated': FieldValue.serverTimestamp(),
+      };
+
+      if (explicitName != null || userName.value != "Movie Lover") {
+        dataToSave['name'] = explicitName ?? userName.value;
+      }
+
+      await _firestore.collection('users').doc(authUid).set(dataToSave, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint("Firestore update error: $e");
+    }
+  }
+
+  // Unified method to handle new account setup
+  Future<void> initializeNewUser(String uid, String name) async {
+    userName.value = name;
+    _storage.saveUserName(name);
+    await _syncToFirestore(uid, explicitName: name);
   }
 
   void updateProfile(String name, int index) {
@@ -83,6 +161,11 @@ class MovieController extends GetxController {
     avatarIndex.value = index;
     _storage.saveUserName(name);
     _storage.saveAvatarIndex(index);
+    
+    final uid = Get.find<AuthController>().user.value?.uid;
+    if (uid != null) {
+      _firestore.collection('users').doc(uid).set({'name': name}, SetOptions(merge: true));
+    }
   }
 
   void resetApp() {
@@ -91,6 +174,11 @@ class MovieController extends GetxController {
     history.clear();
     userName.value = "Movie Lover";
     avatarIndex.value = 0;
+    
+    final uid = Get.find<AuthController>().user.value?.uid;
+    if (uid != null) {
+      _firestore.collection('users').doc(uid).delete();
+    }
     Get.snackbar("Reset", "App data has been cleared.");
   }
 
@@ -169,7 +257,12 @@ class MovieController extends GetxController {
     } else {
       watchlist.add(movie);
     }
-    _storage.saveToWatchlist(watchlist);
+    
+    if (Get.find<AuthController>().isLoggedIn) {
+      _syncToFirestore(null);
+    } else {
+      _storage.saveToWatchlist(watchlist);
+    }
   }
 
   bool isFavorite(int id) {
@@ -180,14 +273,18 @@ class MovieController extends GetxController {
     history.removeWhere((m) => m.id == movie.id);
     history.insert(0, movie);
     if (history.length > 20) history.removeLast();
-    _storage.saveHistory(history);
+    
+    if (Get.find<AuthController>().isLoggedIn) {
+      _syncToFirestore(null);
+    } else {
+      _storage.saveHistory(history);
+    }
   }
 
   Future<void> fetchAllMovies() async {
     isLoading(true);
     hasError(false);
 
-    // Fetch each category independently so one failure doesn't block everything
     try {
       final futures = [
         _service.fetchTrendingMovies().then((val) => trendingMovies.assignAll(val)).catchError((e) => debugPrint("Trending Movies error: $e")),
@@ -210,13 +307,12 @@ class MovieController extends GetxController {
   }
 
   Future<void> fetchTVDetails(int seriesId) async {
-    castList.clear(); // Clear previous cast
+    castList.clear();
     try {
       isTVDetailsLoading(true);
       final fetchedSeasons = await _service.fetchTVShowSeasons(seriesId);
       seasons.assignAll(fetchedSeasons);
 
-      // Fetch Cast too
       final fetchedCast = await _service.fetchCredits(seriesId, isTv: true);
       castList.assignAll(fetchedCast);
 
@@ -224,7 +320,7 @@ class MovieController extends GetxController {
         await fetchSeasonEpisodes(seriesId, seasons[0].seasonNumber);
       }
     } catch (e) {
-      print("TV Details error: $e");
+      debugPrint("TV Details error: $e");
     } finally {
       isTVDetailsLoading(false);
     }
@@ -236,7 +332,7 @@ class MovieController extends GetxController {
       final fetchedCast = await _service.fetchCredits(movieId, isTv: false);
       castList.assignAll(fetchedCast);
     } catch (e) {
-      print("Movie details error: $e");
+      debugPrint("Movie details error: $e");
     }
   }
 
@@ -246,7 +342,7 @@ class MovieController extends GetxController {
       final fetchedEpisodes = await _service.fetchSeasonEpisodes(seriesId, seasonNumber);
       episodes.assignAll(fetchedEpisodes);
     } catch (e) {
-      print("Season episodes error: $e");
+      debugPrint("Season episodes error: $e");
     }
   }
 
@@ -258,10 +354,8 @@ class MovieController extends GetxController {
     }
     try {
       isSearchLoading(true);
-      // Multi-search for TMDB supports movie, tv, person
       List<Movie> results = await _service.searchMovies(query);
       
-      // Filter locally based on searchType if needed
       if (searchType.value == "Movies") {
         results = results.where((m) => !m.isTv).toList();
       } else if (searchType.value == "TV Show") {
@@ -270,7 +364,7 @@ class MovieController extends GetxController {
       
       searchResults.assignAll(results);
     } catch (e) {
-      print("Search error: $e");
+      debugPrint("Search error: $e");
     } finally {
       isSearchLoading(false);
     }
@@ -282,7 +376,6 @@ class MovieController extends GetxController {
       return StreamInfo(servers[0], StreamType.embed, alternativeServers: servers);
     }
 
-    // Default Movie Logic
     final fullMovieUrl = await _streamService.findFullMovieUrl(movie);
     if (fullMovieUrl != null) {
       return StreamInfo(fullMovieUrl, StreamType.archive);

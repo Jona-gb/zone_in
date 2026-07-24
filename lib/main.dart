@@ -4,7 +4,9 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'controllers/movie_controller.dart';
+import 'controllers/auth_controller.dart';
 import 'views/splash_view.dart';
 
 void main() async {
@@ -12,9 +14,18 @@ void main() async {
   FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
   
   await GetStorage.init();
+  
+  // Initialize Firebase (Requires google-services.json / GoogleService-Info.plist)
+  try {
+    await Firebase.initializeApp();
+  } catch (e) {
+    debugPrint("Firebase init error: $e");
+  }
+
   await dotenv.load(fileName: ".env");
   
   // Dependency Injection
+  Get.put(AuthController());
   Get.put(MovieController());
 
   runApp(const MyApp());

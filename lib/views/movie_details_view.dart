@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import '../controllers/movie_controller.dart';
 import '../models/movie.dart';
 import 'universal_player_view.dart';
+import 'category_list_view.dart';
 
 class MovieDetailsView extends StatefulWidget {
   final Movie movie;
@@ -15,6 +16,7 @@ class MovieDetailsView extends StatefulWidget {
 
 class _MovieDetailsViewState extends State<MovieDetailsView> {
   final controller = Get.find<MovieController>();
+  bool _isDescriptionExpanded = false;
 
   @override
   void initState() {
@@ -64,7 +66,7 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
             child: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.5),
+                color: Colors.black.withValues(alpha: 0.5),
                 shape: BoxShape.circle,
               ),
               child: const Icon(Icons.arrow_back, color: Colors.white),
@@ -283,12 +285,18 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
         children: [
           Text(
             widget.movie.overview,
-            maxLines: 4,
-            overflow: TextOverflow.ellipsis,
+            maxLines: _isDescriptionExpanded ? null : 4,
+            overflow: _isDescriptionExpanded ? TextOverflow.visible : TextOverflow.ellipsis,
             style: TextStyle(color: Colors.grey[400], height: 1.5),
           ),
           const SizedBox(height: 5),
-          const Text("Read More", style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
+          GestureDetector(
+            onTap: () => setState(() => _isDescriptionExpanded = !_isDescriptionExpanded),
+            child: Text(
+              _isDescriptionExpanded ? "Read Less" : "Read More",
+              style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold),
+            ),
+          ),
         ],
       ),
     );
@@ -336,13 +344,16 @@ class _MovieDetailsViewState extends State<MovieDetailsView> {
   Widget _buildRelated() {
     return Column(
       children: [
-        const Padding(
-          padding: EdgeInsets.all(20.0),
+        Padding(
+          padding: const EdgeInsets.all(20.0),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text("Related", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              Text("View All", style: TextStyle(color: Colors.grey, fontSize: 14)),
+              const Text("Related", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              GestureDetector(
+                onTap: () => Get.to(() => CategoryListView(title: "Related Content", movies: controller.popularMovies)),
+                child: const Text("View All", style: TextStyle(color: Colors.grey, fontSize: 14)),
+              ),
             ],
           ),
         ),

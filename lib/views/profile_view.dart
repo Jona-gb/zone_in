@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/movie_controller.dart';
+import '../controllers/auth_controller.dart';
 import 'watchlist_view.dart';
+import 'login_view.dart';
 
 class ProfileView extends GetView<MovieController> {
   const ProfileView({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final AuthController authController = Get.find<AuthController>();
+
     return Scaffold(
       backgroundColor: const Color(0xFF0F0E13),
       appBar: AppBar(
@@ -21,11 +25,11 @@ class ProfileView extends GetView<MovieController> {
         child: Column(
           children: [
             const SizedBox(height: 10),
-            _buildUserHeader(),
+            _buildUserHeader(authController),
             const SizedBox(height: 30),
             _buildCollectionSection(),
             const SizedBox(height: 20),
-            _buildSettingsSection(),
+            _buildSettingsSection(authController),
             const SizedBox(height: 40),
             _buildBranding(),
             const SizedBox(height: 20),
@@ -35,42 +39,54 @@ class ProfileView extends GetView<MovieController> {
     );
   }
 
-  Widget _buildUserHeader() {
+  Widget _buildUserHeader(AuthController authController) {
     return Center(
       child: Column(
         children: [
-          Container(
+          Obx(() => Container(
             padding: const EdgeInsets.all(4),
-            decoration: const BoxDecoration(
-              color: Colors.redAccent,
+            decoration: BoxDecoration(
+              color: authController.isLoggedIn ? Colors.greenAccent : Colors.redAccent,
               shape: BoxShape.circle,
             ),
-            child: const CircleAvatar(
+            child: CircleAvatar(
               radius: 50,
-              backgroundColor: Color(0xFF1A191F),
-              child: Icon(Icons.person, size: 50, color: Colors.white70),
+              backgroundColor: const Color(0xFF1A191F),
+              child: Icon(
+                authController.isLoggedIn ? Icons.verified_user_outlined : Icons.person,
+                size: 50,
+                color: Colors.white70,
+              ),
             ),
-          ),
+          )),
           const SizedBox(height: 15),
           Obx(() => Text(
-            controller.userName.value,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-          )),
+                controller.userName.value,
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              )),
           const SizedBox(height: 5),
-          GestureDetector(
-            onTap: _showEditProfileDialog,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.redAccent.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(20),
+          Obx(() {
+            if (authController.isLoggedIn) {
+              return Text(
+                authController.user.value?.email ?? "",
+                style: const TextStyle(color: Colors.grey, fontSize: 14),
+              );
+            }
+            return GestureDetector(
+              onTap: _showEditProfileDialog,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.redAccent.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Text(
+                  "Edit Profile",
+                  style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600, fontSize: 13),
+                ),
               ),
-              child: const Text(
-                "Edit Profile",
-                style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600, fontSize: 13),
-              ),
-            ),
-          ),
+            );
+          }),
         ],
       ),
     );
@@ -97,7 +113,7 @@ class ProfileView extends GetView<MovieController> {
     );
   }
 
-  Widget _buildSettingsSection() {
+  Widget _buildSettingsSection(AuthController authController) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -111,9 +127,28 @@ class ProfileView extends GetView<MovieController> {
             onChanged: (val) {
               Get.snackbar("Info", "Data Saver Mode will be available in the next update!");
             },
-            activeColor: Colors.redAccent,
+            activeThumbColor: Colors.redAccent,
           ),
         ),
+        Obx(() {
+          if (authController.isLoggedIn) {
+            return _buildMenuItem(
+              icon: Icons.logout,
+              title: "Sign Out",
+              subtitle: "Sign out of your cloud account",
+              onTap: () => authController.signOut(),
+              color: Colors.redAccent,
+            );
+          } else {
+            return _buildMenuItem(
+              icon: Icons.login,
+              title: "Sign In",
+              subtitle: "Sync your data to the cloud",
+              onTap: () => Get.to(() => const LoginView()),
+              color: Colors.greenAccent,
+            );
+          }
+        }),
         _buildMenuItem(
           icon: Icons.delete_outline,
           title: "Clear All Data",
@@ -166,12 +201,6 @@ class ProfileView extends GetView<MovieController> {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Image.network(
-              "https://www.themoviedb.org/assets/2/v4/logos/v2/blue_square_1-5bdc75aae11ef84f12f610a3a28506ac9bd9a273f391f3c4f85f876cd12eba58.svg",
-              height: 20,
-              errorBuilder: (context, error, stackTrace) => const SizedBox(),
-            ),
-            const SizedBox(width: 10),
             const Text(
               "Powered by TMDB",
               style: TextStyle(fontSize: 11, color: Colors.grey, fontWeight: FontWeight.w500),

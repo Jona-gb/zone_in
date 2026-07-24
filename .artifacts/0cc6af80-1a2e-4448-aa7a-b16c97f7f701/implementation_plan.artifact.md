@@ -1,60 +1,49 @@
-# Implementation Plan - Firebase Authentication & Admin Dashboard
+# Implementation Plan - Universal App & Admin Dashboard Framework
 
-Transition the "Zone In" app from a local-only guest experience to a cloud-synced platform with a dedicated web dashboard for admin management.
+Build a high-performance Web Admin Dashboard integrated directly into the "Zone In" project, using a universal codebase with server-side security.
 
 ## User Review Required
 
 > [!IMPORTANT]
-> **Backend Choice (Firebase)**: I recommend using **Firebase** as your backend. It is the industry standard for Flutter apps in 2025, offering seamless Authentication, Firestore (database), and Hosting for your web dashboard.
+> **Firebase Web Setup**: To run the dashboard in a browser, you MUST add a **Web App** to your Firebase project at [console.firebase.google.com](https://console.firebase.google.com). You will need to provide the `firebaseConfig` object once we start.
 
-> [!NOTE]
-> **Admin Dashboard**: For the admin dashboard, we have two options:
-> 1. **Firebase Console**: Use the built-in Firebase dashboard to manage users and data (Zero coding required).
-> 2. **Custom Flutter Web Dashboard**: Build a separate, branded web app for managing featured movies, user reports, or analytics (Custom effort required).
+> [!CAUTION]
+> **Firestore Rules**: I will provide a new set of Security Rules. You must paste these into your Firebase Console to prevent non-admin users from accessing your dashboard data.
 
-## Proposed Changes - Phase 1: Authentication & Sync
+## Proposed Changes - Infrastructure
 
-### 1. Infrastructure Setup
-- **Firebase Initialization**: Set up Firebase project and integrate it with your Flutter app (Android/iOS/Web).
-- **Dependencies**: Add `firebase_auth`, `cloud_firestore`, and `firebase_core`.
+### 1. Web Platform Activation
+- **Enable Web**: Run `flutter create --platforms web .` to generate the necessary web hosting files.
+- **Universal Entry Point**: Ensure `main.dart` initializes Firebase correctly for both mobile and web platforms.
 
-### 2. User Authentication
-#### [NEW] [auth_controller.dart](file:///C:/Users/JOE/StudioProjects/zone_in/lib/controllers/auth_controller.dart)
-- Manage user sign-in/sign-up state using `FirebaseAuth`.
-- Handle Google Sign-In and Email/Password flows.
-- Sync the user profile (name, avatar) to Firestore.
+### 2. Responsive Architecture
+- [NEW] `lib/widgets/responsive_layout.dart`: A "Brain" widget that detects screen size (`kIsWeb` or screen width) and decides whether to show the **Mobile App** or the **Admin Dashboard**.
+- [NEW] `lib/views/admin/admin_shell.dart`: A desktop-optimized layout featuring a collapsible side menu and a high-density content area.
 
-#### [NEW] [login_view.dart](file:///C:/Users/JOE/StudioProjects/zone_in/lib/views/login_view.dart)
-- A modern, dark-themed login/registration screen matching the app's aesthetic.
-
-### 3. Data Migration (Sync)
-#### [MODIFY] [movie_controller.dart](file:///C:/Users/JOE/StudioProjects/zone_in/lib/controllers/movie_controller.dart)
-- Update `watchlist` and `history` logic to read/write from **Firestore** when a user is logged in, falling back to `GetStorage` only for guests.
-- Implement "Merge Local Data" logic: when a guest logs in for the first time, move their local watchlist to the cloud.
+### 3. Role-Based Access Control (RBAC)
+- **Security Logic**:
+    - [MODIFY] `lib/controllers/auth_controller.dart`: Add an `isAdmin` observable.
+    - [MODIFY] `lib/controllers/movie_controller.dart`: Implement a secure check against the `users/{uid}` document in Firestore to verify the `admin` flag.
+- **Navigation Guard**: The dashboard will only be accessible if the user is both **Logged In** and **Flagged as Admin** in your database.
 
 ---
 
-## Proposed Changes - Phase 2: Web Admin Dashboard
+## Proposed Changes - Dashboard Skeletons
 
-### 1. New Target: Web
-- Configure the project to support the `Web` platform if not already enabled.
+### 1. User & Content Hub
+- [NEW] `lib/views/admin/user_management_view.dart`: A table view to see your user growth.
+- [NEW] `lib/views/admin/content_management_view.dart`: A tool to change the main banner movie and featured categories without updating the app.
 
-### 2. Dashboard UI (Flutter Web)
-#### [NEW] [admin_dashboard_view.dart](file:///C:/Users/JOE/StudioProjects/zone_in/lib/views/admin/admin_dashboard_view.dart)
-- A high-density dashboard for web browsers.
-- Features:
-    - **User Management**: View and manage app users.
-    - **Content Control**: Manage "Featured" banner movies.
-    - **Analytics**: Basic charts for popular movies/genres (using `fl_chart`).
+### 2. Analytics & Notifications
+- [NEW] `lib/views/admin/analytics_view.dart`: Integrated with `fl_chart` to visualize watch trends.
+- [NEW] `lib/views/admin/notifications_view.dart`: A "Broadcast" tool to send push notifications to all users.
 
 ---
 
 ## Verification Plan
 
 ### Manual Verification
-- **Auth Flow**: Sign up with a new email, verify the user appears in the Firebase Console.
-- **Sync Test**: Add a movie to your watchlist on one device, log in on another, and verify it appears.
-- **Admin Test**: Log in to the Web Dashboard with an "Admin" flagged account and update a featured movie.
-
-> [!CAUTION]
-> **Firebase Setup**: You will need to create a project at [console.firebase.google.com](https://console.firebase.google.com) and provide the `google-services.json` (Android) and `GoogleService-Info.plist` (iOS) files.
+1.  **Platform Check**: Run `flutter run -d chrome`. Verify the app loads in a browser.
+2.  **Security Check**: Log in as a regular user. Verify you **cannot** see the admin dashboard.
+3.  **Admin Check**: Manually change a user to `admin: true` in the Firebase Console. Verify the dashboard becomes accessible on that device.
+4.  **Responsive Check**: Shrink the browser window and verify the side menu hides and switches to a mobile-friendly drawer.

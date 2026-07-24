@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "646756872578",
+    "firebase_url": "https://zonein-f882b-default-rtdb.firebaseio.com",
+    "project_id": "zonein-f882b",
+    "storage_bucket": "zonein-f882b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:646756872578:android:48d09df001ea6c12ebdf9b",
+        "android_client_info": {
+          "package_name": "com.huzz.zone_in"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "646756872578-1o17r3cd7den119rcgut3ln5d6srdaa4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.huzz.zone_in",
+            "certificate_hash": "1de1c743bb2b9d40e5b38308528f215eda2dffe3"
+          }
+        },
+        {
+          "client_id": "646756872578-3kmq6fm22ppdqn9am5vl26sfj6rtp57v.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDe-0-LThO6SiTQKMmZqg_RnbqIzvsgMnM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "646756872578-3kmq6fm22ppdqn9am5vl26sfj6rtp57v.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

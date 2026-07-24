@@ -20,10 +20,10 @@ class SplashView extends StatelessWidget {
               duration: const Duration(milliseconds: 1500),
               child: ZoomIn(
                 duration: const Duration(milliseconds: 1500),
-                child: const Icon(
-                  Icons.movie_creation_outlined,
-                  size: 100,
-                  color: Colors.redAccent,
+                child: Image.asset(
+                  'assets/images/logo.png',
+                  width: 150,
+                  height: 150,
                 ),
               ),
             ),

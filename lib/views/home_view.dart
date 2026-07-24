@@ -5,6 +5,7 @@ import 'package:skeletonizer/skeletonizer.dart';
 import '../controllers/movie_controller.dart';
 import '../models/movie.dart';
 import 'movie_details_view.dart';
+import 'category_list_view.dart';
 
 class HomeView extends GetView<MovieController> {
   const HomeView({super.key});
@@ -247,7 +248,10 @@ class HomeView extends GetView<MovieController> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              Text("View All", style: TextStyle(color: Colors.grey[400], fontSize: 14)),
+              GestureDetector(
+                onTap: () => Get.to(() => CategoryListView(title: title, movies: movies)),
+                child: Text("View All", style: TextStyle(color: Colors.grey[400], fontSize: 14)),
+              ),
             ],
           ),
         ),

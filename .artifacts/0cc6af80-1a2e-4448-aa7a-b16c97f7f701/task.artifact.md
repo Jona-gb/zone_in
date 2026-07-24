@@ -1,21 +1,12 @@
-# Task List - Firebase Authentication & Admin Dashboard
+# Task List - Interactive UI Elements (View All & Read More)
 
-- [ ] **Infrastructure Setup**
-    - [ ] Add Firebase dependencies to `pubspec.yaml` (`firebase_core`, `firebase_auth`, `cloud_firestore`)
-    - [ ] Initialize Firebase in `main.dart`
-- [ ] **Authentication Layer**
-    - [ ] Create `AuthController` (GetX) for user lifecycle management
-    - [ ] Build `LoginView` and `RegisterView` UI
-    - [ ] Implement Email/Password authentication
-    - [ ] (Optional) Implement Google Sign-In
-- [ ] **Cloud Sync Layer**
-    - [ ] Update `MovieController` to sync Watchlist/History to Firestore
-    - [ ] Implement local-to-cloud data merging logic
-- [ ] **Web Admin Dashboard**
-    - [ ] Configure Flutter Web target
-    - [ ] Create `AdminDashboardView` skeleton
-    - [ ] Implement basic user and content management UI
+- [x] **New Views**
+    - [x] Create `CategoryListView` grid component
+- [x] **UI Implementation**
+    - [x] Add `GestureDetector` to "View All" in `HomeView`
+    - [x] Implement `isDescriptionExpanded` state in `MovieDetailsView`
+    - [x] Update `Read More` logic in `MovieDetailsView`
+    - [x] Add `GestureDetector` to "View All" in `MovieDetailsView` (Related section)
 - [ ] **Verification**
-    - [ ] Verify sign-up/sign-in flows
-    - [ ] Verify data persistence in Firestore
-    - [ ] Verify web dashboard connectivity
+    - [ ] Verify full grid navigation
+    - [ ] Verify text expansion/collapse
